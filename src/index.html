@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Komari Monitor</title>
+  <meta name="description" content="A simple server monitor tool." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='3' fill='%23FAF9F5' stroke='%23C0362C' stroke-width='2.4'/%3E%3Cpath d='M9 19c4-7 10-10 15-8-4 5-9 9-15 8zm0 0l13-7' fill='none' stroke='%23171715' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/assets/windward.css" />
+</head>
+<body data-scheme="a" data-theme="light" data-pose="normal" data-wind-gear="telemetry">
+  <div class="paper-texture-overlay" aria-hidden="true"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 《起笔 · 听风》 THREE-ACT DYNAMIC LOADING PAGE & PRIVATE PROBE GATE    -->
+  <!-- ===================================================================== -->
+  <section class="loading-curtain" id="loadingShell" aria-label="起笔听风加载序幕">
+    <canvas id="loadingWindCanvas" class="loading-wind-canvas"></canvas>
+
+    <div class="loading-center-stage">
+      <div class="loading-top-row">
+        <span class="loading-seal" id="loadingSealBadge">听风</span>
+        <div class="loading-act-pill" id="loadingActPill">第一幕 · 素笺落笔（站点握手唤醒中）</div>
+      </div>
+
+      <div class="loading-acts-stepper" id="loadingActsStepper">
+        <span class="act-step current" data-act="1">壹 · 素笺落笔（初醒）</span>
+        <span class="act-sep">──</span>
+        <span class="act-step" data-act="2">贰 · 墨丝化风（守望）</span>
+        <span class="act-sep">──</span>
+        <span class="act-step" data-act="3">叁 · 风卷入画（展颜）</span>
+      </div>
+
+      <div class="loading-creature-wrap" id="loadingCreatureWrap">
+        <canvas id="loadingMascotCanvas" width="640" height="480"></canvas>
+      </div>
+
+      <!-- Horizon Flying-Leaf Wind-Track Progress Bar -->
+      <div class="horizon-progress-wrap" id="loadingProgressWrap">
+        <div class="horizon-track">
+          <div class="horizon-fill" id="horizonFill" style="width: 12%;">
+            <svg class="horizon-leaf" viewBox="0 0 28 16" width="24" height="14" aria-hidden="true">
+              <path d="M2,10 Q12,1 26,6 Q15,15 2,10 Z M2,10 L25,6" fill="none" stroke="currentColor" stroke-width="1.4" />
+            </svg>
+          </div>
+        </div>
+        <div class="horizon-status-row mono">
+          <span id="loadingStepText">── 素笺展卷 · 正在叩问 /api/public 站点风信 ──</span>
+          <span id="loadingPctText">12%</span>
+        </div>
+      </div>
+
+      <!-- Hand-Drawn Gatekeeper Login Card (Shown In-Place When private_site=true & Unauthenticated) -->
+      <div class="gatekeeper-card hidden" id="gatekeeperCard" role="dialog" aria-labelledby="gatekeeperTitle">
+        <div class="gk-header">
+          <span class="gk-seal" id="gatekeeperSeal">门扉</span>
+          <div>
+            <h2 class="gk-title" id="gatekeeperTitle">私有风场 · 请叩门验印</h2>
+            <p class="gk-desc">当前 Komari 探针已开启私有访问保护，登录后即刻展开风场态势。</p>
+          </div>
+        </div>
+
+        <form id="gatekeeperForm" class="gk-form" autocomplete="on">
+          <div id="gkPasswordFields" class="gk-fields">
+            <label class="gk-field">
+              <span>账户名 / Username</span>
+              <input type="text" id="gkUsername" name="username" autocomplete="username" placeholder="输入管理员账户" required />
+            </label>
+            <label class="gk-field">
+              <span>通行密语 / Password</span>
+              <input type="password" id="gkPassword" name="password" autocomplete="current-password" placeholder="输入登录密码" required />
+            </label>
+            <label class="gk-field" id="gk2faFieldWrap">
+              <span id="gk2faLabel">两步验证码 / 2FA Code（未开启可留空）</span>
+              <input type="text" id="gk2fa" name="2fa_code" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位动态口令或恢复码（选填）" />
+            </label>
+            <button type="submit" class="sketch-action-btn primary gk-submit-btn" id="gkSubmitBtn">
+              叩门验印 · 进入风场 →
+            </button>
+          </div>
+
+          <div class="gk-locked-notice hidden" id="gkLockedNotice" role="status">
+            当前站点已禁用密码登录（disable_password_login）且未启用 OAuth 单点登录。请管理员通过服务器终端执行 <code class="mono">komari permit-login</code> 恢复登录或前往后台检查鉴权配置。
+          </div>
+
+          <div class="gk-error hidden" id="gkErrorMsg" role="alert"></div>
+
+          <div class="gk-oauth-box hidden" id="gkOauthBox">
+            <a href="/api/oauth" class="sketch-action-btn gk-oauth-btn" id="gkOauthLink">
+              通过 OAuth 单点登录叩门 ↗
+            </a>
+          </div>
+        </form>
+      </div>
+
+      <div class="loading-actions" id="loadingActionsRow">
+        <button type="button" class="sketch-action-btn" id="btnSkipLoading">跳过序幕 · 直接入画 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 《风场态势面板》 KOMARI DYNAMIC MAIN DASHBOARD                         -->
+  <!-- ===================================================================== -->
+  <main class="komari-shell" id="mainShell">
+    <!-- Top Editorial Header -->
+    <header class="km-header">
+      <div class="km-brand">
+        <div class="km-seal-mark" id="brandSeal">风</div>
+        <div class="km-brand-text">
+          <h1>
+            <span id="siteTitle">迎风素笺</span>
+            <span class="km-sub" id="siteSubBadge">Komari Windward</span>
+          </h1>
+          <p class="km-motto" id="siteMotto">留白素描遥测风场 · 听风辨位</p>
+        </div>
+      </div>
+
+      <div class="km-header-meta">
+        <div class="km-rpc-pill" id="rpcStatusPill" title="Komari JSON-RPC 2.0 实时遥测连接状态">
+          <span class="status-dot online" id="rpcStatusDot"></span>
+          <span class="mono" id="rpcStatusText">RPC2 握手同步中</span>
+        </div>
+
+        <button type="button" class="km-tool-btn" id="schemeQuickToggle" title="切换「素笺点朱 (方案A)」与「纯墨漫画 (方案B)」">
+          <span class="scheme-dot" id="schemeDotIcon"></span>
+          <span id="schemeQuickLabel">素笺点朱</span>
+        </button>
+
+        <button type="button" class="km-tool-btn" id="windGearToggle" title="切换风场动效档位：实时遥测风力 / 静谧微风 / 定格纯线稿">
+          <span id="windGearLabel">风效：实时</span>
+        </button>
+
+        <button type="button" class="km-tool-btn" id="appearanceToggle" title="切换白昼「素笺晴风」与夜间「夜岚银墨」护眼模式">
+          <span id="appearanceLabel">☀ 素笺晴风</span>
+        </button>
+
+        <a href="/admin" class="km-admin-link" id="adminEntryLink">后台 /admin ↗</a>
+      </div>
+    </header>
+
+    <!-- Hero Wind-Tunnel Section (迎风风洞态势栏) -->
+    <section class="hero-wind-tunnel" id="heroTunnel">
+      <canvas id="heroWindCanvas" class="hero-wind-canvas"></canvas>
+
+      <div class="hero-left-stage">
+        <div class="mascot-stage" id="mascotStage" role="button" tabindex="0" aria-label="点击轻拍迎风灵兽圆肚播报集群简报" title="点击轻拍小生物圆肚互动">
+          <canvas id="mascotAlphaCanvas" class="mascot-canvas" width="640" height="480"></canvas>
+          <div class="mascot-tap-hint">轻拍圆肚可互动</div>
+        </div>
+
+        <div class="mascot-bubble" id="mascotBubble">
+          <div class="bubble-header">
+            <span class="bubble-state-tag" id="bubbleStateTag">清风守望 · 3~6 级和风</span>
+            <span class="bubble-seal" id="bubbleSeal">稳态</span>
+          </div>
+          <p class="bubble-quote" id="bubbleQuote">
+            「风清气正，主力节点迎风稳立，实时吞吐如清风流淌。」
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Area: 2x2 Sketchbook Cluster Telemetry Blocks -->
+      <div class="hero-metrics-grid">
+        <div class="hero-metric-card">
+          <div class="hm-label">集群驻守 · NODES</div>
+          <div class="hm-value-row">
+            <span class="hm-big mono" id="hmOnlineCount">0<small>/0</small></span>
+            <span class="hm-badge online" id="hmOnlineBadge">准备就绪</span>
+          </div>
+          <div class="hm-foot" id="hmOnlineFoot">正在汇总节点与地区分布…</div>
+        </div>
+
+        <div class="hero-metric-card">
+          <div class="hm-label">蒲福风级 · BEAUFORT</div>
+          <div class="hm-value-row">
+            <span class="hm-big mono" id="hmWindForce">F0</span>
+            <span class="hm-wind-name" id="hmWindName">烟直风静</span>
+          </div>
+          <div class="hm-foot mono" id="hmCpuRamSummary">平均算力 --% · 内存 --%</div>
+        </div>
+
+        <div class="hero-metric-card">
+          <div class="hm-label">实时风速 · THROUGHPUT</div>
+          <div class="hm-value-row">
+            <span class="hm-big mono" id="hmNetDown">↓ 0<small>B/s</small></span>
+          </div>
+          <div class="hm-foot mono" id="hmNetUpQuota">↑ 0 B/s · 周期总计 --</div>
+        </div>
+
+        <div class="hero-metric-card">
+          <div class="hm-label">链路健康 · PING STATS</div>
+          <div class="hm-value-row">
+            <span class="hm-big mono" id="hmPingAvg">--<small>ms</small></span>
+            <span class="hm-badge subtle" id="hmLossBadge">丢包 0.0%</span>
+          </div>
+          <div class="hm-foot mono" id="hmPingFoot">等待公共探针链路统计…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter, Search, Sort & View Control Ribbon (听风筛选与视图控制栏) -->
+    <section class="filter-ribbon" aria-label="节点筛选与排序控制栏">
+      <div class="filter-row-top">
+        <div class="filter-pills" id="groupFilterPills">
+          <button type="button" class="f-pill active" data-group="all">全部节点 <span class="mono">0</span></button>
+        </div>
+
+        <div class="filter-tools">
+          <span class="wind-engine-note" id="legendHint"></span>
+          <div class="view-switch-box" id="layoutSwitchBox" role="group" aria-label="视图模式切换">
+            <button type="button" class="v-opt active" data-layout="grid">素描网格</button>
+            <button type="button" class="v-opt" data-layout="table">账本表格</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-row-sub">
+        <div class="search-box-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            id="searchInput"
+            class="sketch-input search-input"
+            placeholder="搜索节点名称、地区、分组、标签或备注…"
+            aria-label="搜索节点"
+          />
+        </div>
+
+        <div class="select-cluster">
+          <select id="regionSelect" class="sketch-select" aria-label="按地区筛选">
+            <option value="all">全部地区</option>
+          </select>
+
+          <select id="tagSelect" class="sketch-select" aria-label="按标签筛选">
+            <option value="all">全部标签</option>
+          </select>
+
+          <div class="sort-combo">
+            <select id="sortBySelect" class="sketch-select" aria-label="排序维度">
+              <option value="weight">排序：默认权重</option>
+              <option value="cpu">排序：算力负载</option>
+              <option value="speed">排序：实时网速</option>
+              <option value="expiry">排序：到期时间</option>
+            </select>
+            <button type="button" id="sortDirBtn" class="sketch-dir-btn mono" title="切换升序 / 降序">↑</button>
+          </div>
+
+          <button type="button" id="resetFilterBtn" class="sketch-reset-btn hidden">重置筛选</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Wind-Sculpted Sketchbook Server Cards Grid -->
+    <section class="nodes-grid" id="nodesGrid" aria-label="服务器节点卡片列表"></section>
+
+    <!-- Compact Sketchbook Ledger Table View -->
+    <section class="km-ledger-wrap hidden" id="nodesTableWrap" aria-label="服务器紧凑账本表格"></section>
+
+    <!-- Empty Filter State -->
+    <section class="empty-sketch-state hidden" id="emptyStateBox">
+      <div class="empty-title">── 素笺留白 · 未寻得匹配节点 ──</div>
+      <p class="empty-sub" id="emptyStateSub">可尝试放宽搜索关键词或重置地区/标签筛选条件。</p>
+      <button type="button" class="sketch-action-btn" id="emptyResetBtn">显示全部节点</button>
+    </section>
+
+    <footer class="km-footer">
+      <span id="footerLeftNote">迎风素笺（Komari-Windward）· 留白素描与漫画遥测美学</span>
+      <span class="mono">Powered by Komari Monitor.</span>
+    </footer>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 「速写本」 SLIDE-OUT NODE HISTORICAL DETAIL DRAWER                     -->
+  <!-- ===================================================================== -->
+  <div class="drawer-backdrop hidden" id="detailDrawerBackdrop"></div>
+  <aside class="sketch-drawer hidden" id="detailDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerNodeName">
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <div class="drawer-title-line">
+          <span class="nc-region-tag" id="drawerRegionTag">--</span>
+          <h2 class="drawer-node-name" id="drawerNodeName">节点速写详情</h2>
+          <div class="nc-status-area" id="drawerStatusBadge"></div>
+        </div>
+        <div class="drawer-sub-specs mono" id="drawerSubSpecs">--</div>
+      </div>
+
+      <div class="drawer-nav-actions">
+        <button type="button" class="drawer-icon-btn" id="drawerPrevBtn" title="上一台节点">←</button>
+        <button type="button" class="drawer-icon-btn" id="drawerNextBtn" title="下一台节点">→</button>
+        <button type="button" class="drawer-close-btn" id="drawerCloseBtn" aria-label="关闭详情抽屉">✕ 关闭</button>
+      </div>
+    </div>
+
+    <div class="drawer-body" id="drawerBody">
+      <!-- Hardware, Load, Connections & Quota Ledger Grid -->
+      <section class="drawer-specs-ledger" id="drawerSpecsGrid"></section>
+
+      <!-- Time Window Range Switcher -->
+      <section class="drawer-range-bar">
+        <div class="range-tabs" id="drawerRangeTabs" role="tablist" aria-label="历史曲线时间跨度">
+          <button type="button" class="r-tab" data-range="recent">实时速写</button>
+          <button type="button" class="r-tab active" data-range="1">1h</button>
+          <button type="button" class="r-tab" data-range="6">6h</button>
+          <button type="button" class="r-tab" data-range="24">24h</button>
+          <button type="button" class="r-tab" data-range="168">7d</button>
+        </div>
+        <span class="drawer-source-tag mono" id="drawerMetricSource">准备加载…</span>
+      </section>
+
+      <!-- Chart 1: CPU & RAM Ink-Wash Area Chart -->
+      <section class="drawer-chart-card">
+        <div class="dcc-head">
+          <div>
+            <h3 class="dcc-title">算力与内存水洗走势 · CPU &amp; RAM</h3>
+            <p class="dcc-sub" id="chartCpuRamSummary">钢笔实线：CPU 占用 · 虚线水洗：物理内存</p>
+          </div>
+          <span class="dcc-readout mono" id="chartCpuRamReadout">--</span>
+        </div>
+        <div class="dcc-canvas-wrap">
+          <canvas id="chartCpuRam" class="dcc-canvas"></canvas>
+        </div>
+      </section>
+
+      <!-- Chart 2: Network Throughput Ink-Wash Area Chart -->
+      <section class="drawer-chart-card">
+        <div class="dcc-head">
+          <div>
+            <h3 class="dcc-title">双向风速吞吐走势 · NET THROUGHPUT</h3>
+            <p class="dcc-sub" id="chartNetSummary">钢笔主线：下行入站 (↓) · 细虚线：上行出站 (↑)</p>
+          </div>
+          <span class="dcc-readout mono" id="chartNetReadout">--</span>
+        </div>
+        <div class="dcc-canvas-wrap">
+          <canvas id="chartNetwork" class="dcc-canvas"></canvas>
+        </div>
+      </section>
+
+      <!-- Chart 3: Multi-Task Ping Latency & Loss Chart -->
+      <section class="drawer-chart-card">
+        <div class="dcc-head">
+          <div>
+            <h3 class="dcc-title">多线路延迟与丢包走势 · MULTI-LINE PING</h3>
+            <p class="dcc-sub" id="chartPingSummary">已自动过滤内部诊断任务 · 顶部刻度指示丢包事件</p>
+          </div>
+          <span class="dcc-readout mono" id="chartPingReadout">--</span>
+        </div>
+        <div class="ping-task-legend" id="drawerPingLegend"></div>
+        <div class="dcc-canvas-wrap">
+          <canvas id="chartPing" class="dcc-canvas"></canvas>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script src="/assets/windward.js" defer></script>
+</body>
+</html>

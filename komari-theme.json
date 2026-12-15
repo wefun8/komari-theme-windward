@@ -1,0 +1,226 @@
+{
+  "name": "迎风素笺 (Komari-Windward)",
+  "short": "komari-windward",
+  "description": "【AI 生成 / AI-Generated】留白铅笔素描与纯墨漫画线稿遥测主题：内置「素笺点朱」与「纯墨漫画」双方案一键切换、蒲福风场五态迎风灵兽、夜岚银墨暗黑模式与速写本历史详情抽屉。",
+  "version": "1.0.0",
+  "author": "wefun8 (AI-Generated)",
+  "url": "https://github.com/wefun8/komari-theme-windward",
+  "preview": "preview.png",
+  "configuration": {
+    "type": "managed",
+    "name": {
+      "zh-CN": "迎风素笺 · 主题设置",
+      "en": "Windward Theme Settings"
+    },
+    "data": [
+      {
+        "name": {
+          "zh-CN": "一、 笔触色彩与昼夜纸张",
+          "en": "1. Ink Palette & Paper Appearance"
+        },
+        "type": "title"
+      },
+      {
+        "key": "colorScheme",
+        "name": {
+          "zh-CN": "色彩笔触方案（一键切换）",
+          "en": "Color & Ink Scheme"
+        },
+        "type": "select",
+        "options": "素笺点朱 (Scheme A),纯墨漫画 (Scheme B)",
+        "default": "素笺点朱 (Scheme A)",
+        "help": {
+          "zh-CN": "「素笺点朱」采用 95% 铅笔素描 + 5% 松烟竹绿/朱砂印泥点睛；「纯墨漫画」采用 100% 纯黑白灰漫画线稿、45°交叉排线与网点纸（零彩色像素）。",
+          "en": "Switch between Scheme A (95% sketch + 5% pine-green/cinnabar accents) and Scheme B (100% pure monochrome manga line art & cross-hatching)."
+        }
+      },
+      {
+        "key": "defaultAppearance",
+        "name": {
+          "zh-CN": "默认昼夜纸色模式",
+          "en": "Default Day/Night Appearance"
+        },
+        "type": "select",
+        "options": "跟随系统 (Auto),素笺晴风 (Light),夜岚银墨 (Dark)",
+        "default": "跟随系统 (Auto)",
+        "help": {
+          "zh-CN": "白昼为微暖宣纸/漫画原稿白底黑墨；夜间为 #0F1115 砚石深灰黑底配 #F4F4F5 银白粉笔墨线，并与 localStorage.appearance 同步。",
+          "en": "Light sketch paper by day or dark inkstone (#0F1115) with silver-chalk strokes (#F4F4F5) by night."
+        }
+      },
+      {
+        "key": "allowVisitorSchemeSwitch",
+        "name": {
+          "zh-CN": "允许访客在顶栏体验切换点朱/纯墨",
+          "en": "Allow Visitor Scheme Toggle"
+        },
+        "type": "switch",
+        "default": true,
+        "help": {
+          "zh-CN": "开启后在筛选控制栏展示「点朱 / 纯墨」快捷切换钮；关闭后全站严格锁定后台所选色彩方案。",
+          "en": "Show a quick Scheme A/B switcher on the public toolbar. Disable to strictly enforce the admin-selected scheme."
+        }
+      },
+      {
+        "key": "brandSealText",
+        "name": {
+          "zh-CN": "左上角印章题字（1~2字）",
+          "en": "Header Seal Mark Text"
+        },
+        "type": "string",
+        "default": "风",
+        "help": {
+          "zh-CN": "展示在站点名称左侧的篆刻方印/钢笔印记文字（建议 1~2 个汉字或字母）。",
+          "en": "1-2 characters displayed inside the header seal stamp."
+        }
+      },
+      {
+        "key": "customSubtitle",
+        "name": {
+          "zh-CN": "自定义副标题（留空则读取站点描述）",
+          "en": "Custom Header Subtitle"
+        },
+        "type": "string",
+        "default": "",
+        "help": {
+          "zh-CN": "展示在站点标题下方的题跋短句；留空时自动显示 Komari 站点设置中的描述文本。",
+          "en": "Optional motto below site title; falls back to Komari site description when empty."
+        }
+      },
+      {
+        "name": {
+          "zh-CN": "二、 蒲福风场引擎与迎风灵兽",
+          "en": "2. Beaufort Wind Engine & Mascot"
+        },
+        "type": "title"
+      },
+      {
+        "key": "windMotionLevel",
+        "name": {
+          "zh-CN": "默认风场动效档位",
+          "en": "Default Wind Motion Gear"
+        },
+        "type": "select",
+        "options": "实时遥测风力 (Telemetry),静谧微风 (Calm),定格纯线稿 (Static)",
+        "default": "实时遥测风力 (Telemetry)",
+        "help": {
+          "zh-CN": "「实时遥测风力」随集群 CPU 与对数总带宽动态驱动 0~10 级风丝与柳叶；系统开启减弱动态效果时自动降级。",
+          "en": "Telemetry-driven dynamic wind (0-10 Beaufort) or gentle constant breeze or static pen illustration."
+        }
+      },
+      {
+        "key": "pollingIntervalSec",
+        "name": {
+          "zh-CN": "实时遥测采样间隔（秒）",
+          "en": "Telemetry Polling Interval (s)"
+        },
+        "type": "number",
+        "default": 2,
+        "help": {
+          "zh-CN": "轮询 common:getNodesLatestStatus 的时间间隔（默认 2 秒，标签页切至后台自动休眠）。",
+          "en": "Polling interval in seconds for common:getNodesLatestStatus (auto-sleeps when tab is hidden)."
+        }
+      },
+      {
+        "key": "overloadThreshold",
+        "name": {
+          "zh-CN": "高负载排线告警阈值（%）",
+          "en": "High-Load Hatching Threshold (%)"
+        },
+        "type": "number",
+        "default": 85,
+        "help": {
+          "zh-CN": "单机 CPU / 内存 / 磁盘超过该百分比时触发朱砂印记（方案 A）或 45° 钢笔交叉排线（方案 B）。",
+          "en": "Resource percentage above which cards render overload seal / cross-hatching."
+        }
+      },
+      {
+        "key": "enableLoadingScreen",
+        "name": {
+          "zh-CN": "启用《起笔 · 听风》三幕动态加载页",
+          "en": "Enable 3-Act Dynamic Loading Screen"
+        },
+        "type": "switch",
+        "default": true,
+        "help": {
+          "zh-CN": "首次访问展示完整三幕灵兽唤醒动画，同会话刷新自动极速节流跳过。",
+          "en": "Show the 3-act hand-drawn loading prologue on initial session handshake."
+        }
+      },
+      {
+        "key": "customMascotQuotes",
+        "name": {
+          "zh-CN": "轻拍灵兽圆肚自定义台词（用 | 分隔）",
+          "en": "Custom Belly-Pat Speech Quotes (| separated)"
+        },
+        "type": "string",
+        "default": "",
+        "help": {
+          "zh-CN": "留空则自动播报实时节点在线数、延迟与流量简报；可填入多条自定义台词并用竖线 | 分隔。",
+          "en": "Custom quotes separated by '|'. Leave empty for automatic live cluster health briefings."
+        }
+      },
+      {
+        "name": {
+          "zh-CN": "三、 视图布局与卡片信息",
+          "en": "3. Layout & Card Information"
+        },
+        "type": "title"
+      },
+      {
+        "key": "defaultLayout",
+        "name": {
+          "zh-CN": "默认节点视图模式",
+          "en": "Default Node View Layout"
+        },
+        "type": "select",
+        "options": "素描卡片网格 (Grid),紧凑账本表格 (Table)",
+        "default": "素描卡片网格 (Grid)",
+        "help": {
+          "zh-CN": "选择首页初次打开时展示「风蚀墨线卡片网格」还是「紧凑账本表格」。",
+          "en": "Choose between Wind-Sculpted Cards Grid or Compact Sketchbook Ledger Table."
+        }
+      },
+      {
+        "key": "defaultSortBy",
+        "name": {
+          "zh-CN": "默认节点排序维度",
+          "en": "Default Node Sort Order"
+        },
+        "type": "select",
+        "options": "权重排序 (Weight),算力负载 (CPU),实时网速 (Speed),到期时间 (Expiry)",
+        "default": "权重排序 (Weight)",
+        "help": {
+          "zh-CN": "设置节点列表的默认排序规则（访客亦可在控制栏实时切换排序与升降序）。",
+          "en": "Default sorting field for server nodes."
+        }
+      },
+      {
+        "key": "showBillingAndQuota",
+        "name": {
+          "zh-CN": "显示流量配额与账单到期倒计时",
+          "en": "Show Traffic Quota & Expiry Countdown"
+        },
+        "type": "switch",
+        "default": true,
+        "help": {
+          "zh-CN": "根据节点 traffic_limit_type (sum/max/min/up/down) 自动计算配额进度并展示账单周期与到期剩余天数。",
+          "en": "Display traffic quota usage and billing expiry countdown on node cards."
+        }
+      },
+      {
+        "key": "showAdminEntry",
+        "name": {
+          "zh-CN": "在页眉展示 /admin 管理后台入口",
+          "en": "Show /admin Link in Header"
+        },
+        "type": "switch",
+        "default": true,
+        "help": {
+          "zh-CN": "保留右上角直达 Komari 原生 /admin 后台的便捷入口。",
+          "en": "Display direct link to /admin in the top header."
+        }
+      }
+    ]
+  }
+}

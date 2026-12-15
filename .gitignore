@@ -1,0 +1,14 @@
+# Dependencies & OS / Editor files
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+
+# Local browser test profiles & temp artifacts
+.chrome-*/
+windward-test-*/
+
+# Local pre-release QA audit / review transcripts
+AUDIT_REPORT.md
+FIX_REPORT.md
+REVIEW_REPORT.md
